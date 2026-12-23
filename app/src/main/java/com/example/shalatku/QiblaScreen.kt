@@ -36,6 +36,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.shalatku.ui.theme.ShalatkuTheme
 import kotlin.math.roundToInt
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import com.example.shalatku.ui.theme.UiiBlue
 
 /**
  * @author      masjohncook
@@ -70,7 +73,7 @@ fun QiblaScreen(direction: Double?, modifier: Modifier = Modifier) {
         }
         Text(
             "Hold the phone flat. The arrow points toward the Qibla once the compass " +
-                "sensor has a reading.",
+                    "sensor has a reading.",
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -93,6 +96,8 @@ fun QiblaScreen(direction: Double?, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun CompassFace(qiblaDirection: Double, deviceHeading: Float, modifier: Modifier = Modifier) {
+    val textMeasurer = rememberTextMeasurer()
+    val labelColor = MaterialTheme.colorScheme.onSurface
     Box(modifier.size(260.dp), contentAlignment = Alignment.Center) {
         // Rotating the whole face by -heading is the one piece of math described in
         // QiblaScreen's doc comment above; everything drawn inside is at a fixed angle.
@@ -110,28 +115,25 @@ private fun CompassFace(qiblaDirection: Double, deviceHeading: Float, modifier: 
             // angle `qiblaDirection` on this circle, using drawLine + drawCircle for
             // the arrowhead. Use UiiBlue (import com.example.shalatku.ui.theme.UiiBlue)
             // for the arrow color, not red.
-            val textMeasurer = rememberTextMeasurer(CompassFace(Double)) // add above Box(...) in CompassFace
 
-            // inside Canvas { ... }, after drawCircle(...):
-            val labelStyle = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center)
+            val labelStyle = TextStyle(color = labelColor, fontSize = 16.sp)
+            val labelRadius = radius - 24.dp.toPx()
             listOf("N" to 0.0, "E" to 90.0, "S" to 180.0, "W" to 270.0).forEach { (label, angle) ->
-                val rad = Math.toRadians(angle - 90.0) // -90 so 0 degrees points up, not right
-                val labelCenter = Offset(
-                    x = center.x + (radius - 24f) * kotlin.math.cos(rad).toFloat(),
-                    y = center.y + (radius - 24f) * kotlin.math.sin(rad).toFloat()
-                )
+                val rad = Math.toRadians(angle - 90.0)
                 val measured = textMeasurer.measure(label, labelStyle)
                 drawText(
                     textLayoutResult = measured,
-                    topLeft = Offset(labelCenter.x - measured.size.width / 2f, labelCenter.y - measured.size.height / 2f)
+                    topLeft = Offset(
+                        x = center.x + labelRadius * kotlin.math.cos(rad).toFloat() - measured.size.width / 2f,
+                        y = center.y + labelRadius * kotlin.math.sin(rad).toFloat() - measured.size.height / 2f
+                    )
                 )
             }
 
-            // then the arrow, same angle math but using qiblaDirection instead of a fixed list:
-            val rad = Math.toRadians(qiblaDirection - 90.0)
+            val qiblaRad = Math.toRadians(qiblaDirection - 90.0)
             val tip = Offset(
-                x = center.x + (radius - 16f) * kotlin.math.cos(rad).toFloat(),
-                y = center.y + (radius - 16f) * kotlin.math.sin(rad).toFloat()
+                x = center.x + (radius - 16f) * kotlin.math.cos(qiblaRad).toFloat(),
+                y = center.y + (radius - 16f) * kotlin.math.sin(qiblaRad).toFloat()
             )
             drawLine(color = UiiBlue, start = center, end = tip, strokeWidth = 8f)
             drawCircle(color = UiiBlue, radius = 10f, center = tip)
